@@ -1,0 +1,91 @@
+import math
+
+# -----------------------------
+# YOUR EXACT S-FUNCTION
+# -----------------------------
+def S_orig(c):
+    i = ord(c) - 65
+    if i < 1:
+        return (i, i+1)
+    return (1, 9999)
+
+# -----------------------------
+# INTERVAL REFINEMENT
+# -----------------------------
+def refine(word, radix):
+    lo, hi = 0.0, float(radix)
+    for c in word:
+        a, b = S_orig(c)
+        w = hi - lo
+        lo = lo + w * (a / 9999)
+        hi = lo + w * ((b - a) / 9999)
+    return lo, hi
+
+# -----------------------------
+# FRACTIONAL SIGNATURE
+# -----------------------------
+def sig(x):
+    return int((x - math.floor(x)) * 1e13 + 0.5)
+
+# -----------------------------
+# MAP INTERVAL → UNICODE UPPER PLANE
+# -----------------------------
+def interval_to_unicode(lo):
+    v = abs(lo)
+    m = int(v) % 19682
+    cp = 0x10000 + m
+    try:
+        return chr(cp)
+    except:
+        return "�"
+
+# -----------------------------
+# RADICAL SWEEP WITH CHANGE DETECTION
+# -----------------------------
+def analyze(word):
+    print("WORD:", word)
+    print()
+
+    last_u = None
+
+    # -------------------------
+    # 1. Sweep 19683 → 1
+    # -------------------------
+    for r in range(19683, 0, -1):
+        lo, hi = refine(word, r)
+        u = interval_to_unicode(lo)
+
+        if u != last_u:
+            print(f"radix-{r}:")
+            print("  lo:", lo)
+            print("  hi:", hi)
+            print("  f(lo):", sig(lo))
+            print("  f(hi):", sig(hi))
+            print("  unicode:", hex(ord(u)), u)
+            print()
+            last_u = u
+
+    # -------------------------
+    # 2. Sweep 1 → -0.41
+    # -------------------------
+    r = 1.0
+    while r >= -0.41:
+        lo, hi = refine(word, r)
+        u = interval_to_unicode(lo)
+
+        if u != last_u:
+            print(f"radix-{r:.2f}:")
+            print("  lo:", lo)
+            print("  hi:", hi)
+            print("  f(lo):", sig(lo))
+            print("  f(hi):", sig(hi))
+            print("  unicode:", hex(ord(u)), u)
+            print()
+            last_u = u
+
+        r -= 0.01
+
+# -----------------------------
+# RUN IT
+# -----------------------------
+analyze("!")
